@@ -1,11 +1,42 @@
+# Environment
+.env
+.env.*
+venv/
+.venv/
+
+# Python
 __pycache__/
 *.py[cod]
-.env
-*.db
+*.egg-info/
+*.egg
+dist/
+build/
+
+# Linters / Tools
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
+htmlcov/
+
+# Database
+*.db
+
+# Frontend
 node_modules/
 frontend/dist/
-.venv/
-htmlcov/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+docker-compose.override.yml
+
+# Archives
+*.zip

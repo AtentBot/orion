@@ -1,94 +1,83 @@
 """Fixtures globais de teste."""
+from __future__ import annotations
+
+from unittest.mock import AsyncMock
+
 import pytest
+
 from orion.events import EventBus
-from orion.models import (
-    ConversationContext, ProjectPlan, EntityDefinition, FieldDefinition,
-    FeatureDefinition, PersonaDefinition, BusinessRule, NonFunctionalRequirements,
-    RelationshipDefinition,
-)
+from orion.models import ConversationContext, ProjectPlan
+from tests.factories import make_conversation_context, make_project_plan
+
 
 @pytest.fixture
 def event_bus() -> EventBus:
+    """EventBus limpo para cada teste."""
     return EventBus()
+
 
 @pytest.fixture
 def sample_plan() -> ProjectPlan:
-    return ProjectPlan(
-        project_name="imobiliaria-crm",
-        display_name="CRM Imobiliária",
-        description="Sistema de gestão de leads para imobiliária",
-        domain="imobiliária",
-        personas=[
-            PersonaDefinition(name="Admin", description="Gerente", permissions=["criar","editar","excluir"]),
-            PersonaDefinition(name="Corretor", description="Vendedor", permissions=["criar","editar"]),
-        ],
-        entities=[
-            EntityDefinition(
-                name="Lead",
-                description="Cliente interessado",
-                fields=[
-                    FieldDefinition(name="nome", field_type="string", required=True, max_length=200),
-                    FieldDefinition(name="email", field_type="email", required=True),
-                    FieldDefinition(name="telefone", field_type="string", required=True),
-                    FieldDefinition(name="status", field_type="string", required=True),
-                ],
-                relationships=[RelationshipDefinition(target="Corretor", field_name="corretor_id")],
-            ),
-            EntityDefinition(
-                name="Imovel",
-                description="Imóvel disponível",
-                fields=[
-                    FieldDefinition(name="titulo", field_type="string", required=True),
-                    FieldDefinition(name="endereco", field_type="string", required=True),
-                    FieldDefinition(name="preco", field_type="float", required=True),
-                    FieldDefinition(name="tipo", field_type="string", required=True),
-                ],
-            ),
-            EntityDefinition(
-                name="Corretor",
-                description="Corretor de imóveis",
-                fields=[
-                    FieldDefinition(name="nome", field_type="string", required=True),
-                    FieldDefinition(name="creci", field_type="string", required=True),
-                ],
-            ),
-        ],
-        features=[
-            FeatureDefinition(
-                name="Cadastro de Leads",
-                user_story="Como corretor, quero cadastrar leads para rastrear oportunidades",
-                priority="high",
-                screens=["FormLead", "ListaLeads"],
-                acceptance_criteria=["Campos validados", "Email único", "Telefone formato BR"],
-            ),
-            FeatureDefinition(
-                name="Gestão de Imóveis",
-                user_story="Como admin, quero cadastrar imóveis para o catálogo",
-                priority="high",
-                screens=["FormImovel", "ListaImoveis"],
-                acceptance_criteria=["Campos validados", "Preço > 0", "Upload de fotos"],
-            ),
-            FeatureDefinition(
-                name="Dashboard",
-                user_story="Como admin, quero ver métricas de vendas",
-                priority="medium",
-                screens=["Dashboard"],
-                acceptance_criteria=["Gráficos de leads por mês", "Funil de vendas"],
-            ),
-        ],
-        business_rules=[
-            BusinessRule(rule="Lead só pode ser excluído por admin", entities_affected=["Lead"]),
-            BusinessRule(rule="Preço do imóvel deve ser positivo", entities_affected=["Imovel"]),
-        ],
-        non_functional=NonFunctionalRequirements(
-            responsive=True, auth_method="jwt", roles=["admin", "corretor"],
-        ),
-        conversation_rounds=4,
-        confidence_score=0.92,
-    )
+    """ProjectPlan completo para testes — CRM Imobiliária."""
+    return make_project_plan()
+
 
 @pytest.fixture
 def context_with_plan(sample_plan: ProjectPlan) -> ConversationContext:
-    ctx = ConversationContext()
-    ctx.project_plan = sample_plan
-    return ctx
+    """ConversationContext com plano populado."""
+    return make_conversation_context(project_plan=sample_plan)
+
+
+@pytest.fixture
+def empty_context() -> ConversationContext:
+    """ConversationContext vazio."""
+    return make_conversation_context()
+
+
+@pytest.fixture
+def mock_openai_client() -> AsyncMock:
+    """Mock do OpenAIClient."""
+    mock = AsyncMock()
+    mock.chat.return_value = '{"needs_more_info": true, "question": "Qual o objetivo?", "round": 1}'
+    return mock
+
+
+@pytest.fixture
+def mock_github_client() -> AsyncMock:
+    """Mock do GitHubClient."""
+    mock = AsyncMock()
+    mock.create_repo.return_value = {
+        "html_url": "https://github.com/orion-user/test-project",
+        "full_name": "orion-user/test-project",
+    }
+    mock.push_file.return_value = {"content": {"sha": "abc123"}}
+    return mock
+
+
+@pytest.fixture
+def mock_docker_client() -> AsyncMock:
+    """Mock do DockerClient."""
+    mock = AsyncMock()
+    mock.build.return_value = True
+    mock.compose_up.return_value = True
+    mock.health_check.return_value = True
+    return mock
+
+
+@pytest.fixture
+def mock_jira_client() -> AsyncMock:
+    """Mock do JiraClient."""
+    mock = AsyncMock()
+    mock.create_issue.return_value = {"id": "10001", "key": "ORION-1"}
+    mock.search.return_value = []
+    return mock
+
+
+@pytest.fixture
+def mock_voice_manager() -> AsyncMock:
+    """Mock do VoiceManager."""
+    mock = AsyncMock()
+    mock.transcribe.return_value = "Quero um sistema de CRM"
+    mock.speak.return_value = b"audio_bytes"
+    mock.listen_for_confirmation.return_value = True
+    return mock
